@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoulTalk - Find Your Therapist</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .therapist-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .therapist-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .selected-card {
+            border: 3px solid #6366f1;
+            box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.2);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-bubble {
+            max-width: 80%;
+            margin-bottom: 12px;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            opacity: 0;
+            transform: translateY(10px);
+            animation: chatFade 0.4s ease-out forwards;
+        }
+
+        @keyframes chatFade {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .video-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: black;
+            z-index: 100;
+            display: none;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #loading-screen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: white;
+            z-index: 50;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+    <!-- Screen 1: Selection -->
+    <main id="selection-screen" class="max-w-4xl mx-auto px-6 py-12">
+        <header class="text-center mb-12">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">Find Your Specialist</h1>
+            <p class="text-slate-500">Choose the therapist you feel most comfortable with</p>
+        </header>
+
+        <!-- Therapist Gallery -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+            <!-- Therapist 1 (UGC Actor) -->
+            <div onclick="selectTherapist(this, 'Sarah')" class="therapist-card bg-white rounded-2xl p-4 shadow-sm cursor-pointer border-2 border-transparent">
+                <div class="aspect-[3/4] rounded-xl overflow-hidden mb-4">
+                    <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=400" alt="Sarah" class="w-full h-full object-cover">
+                </div>
+                <h3 class="font-semibold text-lg text-center">Sarah</h3>
+                <p class="text-sm text-slate-400 text-center">Gestalt Therapy</p>
+            </div>
+
+            <!-- Therapist 2 -->
+            <div onclick="selectTherapist(this, 'James')" class="therapist-card bg-white rounded-2xl p-4 shadow-sm cursor-pointer border-2 border-transparent">
+                <div class="aspect-[3/4] rounded-xl overflow-hidden mb-4">
+                    <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80&w=400" alt="James" class="w-full h-full object-cover">
+                </div>
+                <h3 class="font-semibold text-lg text-center">James</h3>
+                <p class="text-sm text-slate-400 text-center">CBT Specialist</p>
+            </div>
+
+            <!-- Therapist 3 -->
+            <div onclick="selectTherapist(this, 'Emily')" class="therapist-card bg-white rounded-2xl p-4 shadow-sm cursor-pointer border-2 border-transparent">
+                <div class="aspect-[3/4] rounded-xl overflow-hidden mb-4">
+                    <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=400" alt="Emily" class="w-full h-full object-cover">
+                </div>
+                <h3 class="font-semibold text-lg text-center">Emily</h3>
+                <p class="text-sm text-slate-400 text-center">Psychoanalysis</p>
+            </div>
+        </div>
+
+        <!-- Problem Dropdown -->
+        <div id="dropdown-section" class="max-w-md mx-auto fade-in hidden">
+            <label class="block text-sm font-medium text-slate-700 mb-2">What is on your mind?</label>
+            <select id="problem-select" class="w-full p-4 bg-white border border-slate-200 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all appearance-none">
+                <option value="" disabled selected>Select a topic...</option>
+                <option value="anxiety">Anxiety and panic attacks</option>
+                <option value="burnout">Workplace burnout</option>
+                <option value="relationships">Relationship issues</option>
+                <option value="talk">I just wanna talk</option>
+            </select>
+
+            <button onclick="startLoading()" class="w-full mt-6 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-4 rounded-xl transition-all transform active:scale-95 shadow-lg shadow-indigo-200">
+                Connect Now
+            </button>
+        </div>
+    </main>
+
+    <!-- Intermediate Screen: Chat Simulation -->
+    <div id="loading-screen">
+        <div class="w-full max-w-md px-6 flex flex-col h-full py-12">
+            <div class="flex items-center space-x-4 mb-8">
+                <div id="mini-avatar" class="w-12 h-12 rounded-full overflow-hidden">
+                    <img src="" alt="Therapist" class="w-full h-full object-cover">
+                </div>
+                <div>
+                    <h4 id="chat-name" class="font-bold">Therapist</h4>
+                    <p class="text-xs text-green-500 font-semibold">Online • typing...</p>
+                </div>
+            </div>
+            
+            <div id="chat-messages" class="flex-grow overflow-y-auto space-y-4">
+                <!-- Messages will appear here -->
+            </div>
+            
+            <div class="mt-4 p-4 text-center text-slate-400 text-sm">
+                Preparing your private session...
+            </div>
+        </div>
+    </div>
+
+    <!-- Screen 3: Fullscreen Video -->
+    <div id="video-screen" class="video-container">
+        <button onclick="closeVideo()" class="absolute top-6 right-6 z-[110] text-white/50 hover:text-white transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+        
+        <div class="absolute inset-0 flex items-center justify-center">
+            <!-- Added loop attribute and onended safety trigger -->
+            <video id="ugc-video" playsinline loop onended="this.play()">
+                <source src="https://assets.mixkit.co/videos/preview/mixkit-woman-talking-on-a-video-call-at-home-44565-large.mp4" type="video/mp4">
+            </video>
+        </div>
+
+        <div class="absolute bottom-12 left-0 w-full text-center px-6">
+            <div class="bg-black/60 backdrop-blur-md inline-block px-8 py-4 rounded-3xl border border-white/10">
+                <p id="video-caption" class="text-white text-xl font-light tracking-wide italic">"Hey there. I'm here. Whenever you're ready, I'm listening..."</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedTherapist = { name: "", img: "" };
+
+        function selectTherapist(element, name) {
+            document.querySelectorAll('.therapist-card').forEach(card => card.classList.remove('selected-card'));
+            element.classList.add('selected-card');
+            
+            selectedTherapist.name = name;
+            selectedTherapist.img = element.querySelector('img').src;
+
+            const dropdown = document.getElementById('dropdown-section');
+            dropdown.classList.remove('hidden');
+            dropdown.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function startLoading() {
+            const select = document.getElementById('problem-select');
+            if (!select.value) return;
+
+            document.getElementById('selection-screen').classList.add('hidden');
+            const loading = document.getElementById('loading-screen');
+            loading.style.display = 'flex';
+            
+            document.getElementById('chat-name').innerText = selectedTherapist.name;
+            document.getElementById('mini-avatar').querySelector('img').src = selectedTherapist.img;
+
+            simulateChat();
+        }
+
+        function simulateChat() {
+            const messages = [
+                { text: "Hello! I'm " + selectedTherapist.name + ". Just saw your request.", type: "therapist" },
+                { text: "I'm ready to listen. Let's switch to video call to talk properly?", type: "therapist" },
+                { text: "Yes, please.", type: "user" }
+            ];
+
+            const container = document.getElementById('chat-messages');
+            let delay = 800;
+
+            messages.forEach((msg, index) => {
+                setTimeout(() => {
+                    const div = document.createElement('div');
+                    div.className = `chat-bubble ${msg.type === 'therapist' ? 'bg-slate-100 text-slate-800 self-start' : 'bg-indigo-600 text-white self-end ml-auto'}`;
+                    div.innerText = msg.text;
+                    container.appendChild(div);
+                    
+                    if (index === messages.length - 1) {
+                        setTimeout(startSession, 1500);
+                    }
+                }, delay);
+                delay += 1800;
+            });
+        }
+
+        function startSession() {
+            document.getElementById('loading-screen').style.display = 'none';
+            const videoScreen = document.getElementById('video-screen');
+            const video = document.getElementById('ugc-video');
+            
+            videoScreen.style.display = 'block';
+            video.play();
+        }
+
+        function closeVideo() {
+            window.location.reload(); // Reset the app
+        }
+    </script>
+</body>
+</html>
